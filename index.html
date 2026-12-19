@@ -38,9 +38,34 @@ pre{white-space:pre-wrap;font:inherit}
 progress{width:100%;accent-color:#a5452b}
 #msg{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#17394b;color:white;border-radius:8px;padding:10px;width:max-content;max-width:90%}
 #msg:empty{display:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tiles button,.volume,.pick{text-align:left;min-width:0}
+.tiles button{padding:12px 8px;font-size:clamp(13px,3.6vw,16px)}
+.tiles span{display:block;font:24px Georgia;color:#af4d29}
+.tiles small{font-weight:400}
+.volume,.pick{display:block;width:100%;margin:12px 0;padding:16px;font-weight:400;line-height:1.65}
+.pick{background:#17394b;color:white;border:0;border-radius:16px}
+.pick span{font-size:13px;color:#f6cc95}
+.pick strong,.volume strong{display:block;font: bold 21px/1.6 "Yu Mincho",serif;margin:6px 0}
+.volume strong{color:#974328}
+.volume:hover strong,.tiles button:hover span,button:hover small{color:inherit}
+.row select{width:48%;min-width:0}
+#find{margin:6px 0 14px}
+.scene{width:100%;display:block;max-width:440px;margin:12px auto;background:#e9f0ee;border-radius:14px}
+.scene a:hover rect,.scene a:focus rect{fill:#a5452b}
+.reading{line-height:1.9}
+.lead{font-size:18px;font-weight:600}
+.field{padding:14px;background:#e5eee6;border-left:4px solid #437363;margin:16px 0}
+.field p{margin-bottom:0}
+button[aria-pressed=true]{color:#fff;background:#326554}
+#mode{margin-bottom:10px}
+main{overflow-wrap:anywhere}
+nav button{padding-inline:1px}
+@media(max-width:400px){nav{gap:3px;padding:9px 5px}nav small{font-size:10px}article,details{padding:12px} .wrap button{font-size:14px}}
 </style></head>
 <body><header><h1>住まい探究 <small>HOME QUEST　/　2027</small></h1><button onclick="show(5)">データ管理</button></header>
 <main></main><nav></nav><div id="msg" role="status"></div>
+<script src="knowledge.js?v=1"></script>
 <script>
 const topics = [
 ['土地と歴史','古い道は、なぜ曲がっている？','道の形を手がかりに、川の跡や田畑の境界、昔の集落を探そう。今と昔の航空写真で、道と家のどちらが先にあったか比べてみる。','接道と道路の種類','Why does this road bend here?','この道はなぜここで曲がるの？'],
@@ -104,7 +129,7 @@ function show(page,id=today(),note=null){
 }
 function lesson(i){
  const [category,q,tip,law,en,ja]=topics[i];
- return '<p>'+tip+'</p><strong>宅建との接点　'+law+'</strong><p class="phrase" lang="en">'+en+'</p><details><summary>日本語を見る</summary>'+ja+'</details><div class="wrap">'+button('発音を聞く','speak('+i+')')+button('ChatGPT用にコピー','ask('+i+')')+button('記録する','show(2,'+i+')',true)+'</div>';
+ return button('図鑑で読む　'+book[routes[i]].title,'openEntry('+routes[i]+')')+'<p>'+tip+'</p><strong>宅建との接点　'+law+'</strong><p class="phrase" lang="en">'+en+'</p><details><summary>日本語を見る</summary>'+ja+'</details><div class="wrap">'+button('発音を聞く','speak('+i+')')+button('ChatGPT用にコピー','ask('+i+')')+button('記録する','show(2,'+i+')',true)+'</div>';
 }
 function speak(i){
  if(!window.speechSynthesis)return say('この端末は音声読み上げに未対応です');
@@ -118,6 +143,10 @@ async function copy(text){
 }
 function ask(i,idx){
  const t=topics[i],n=data.notes[idx];
+ if(Number.isInteger(n?.guideId)&&book[n.guideId]){
+  const e=book[n.guideId];
+  return copy(['八尾・柏原の住宅と宅建について学んでいます。',e.title,e.intro,e.why,n.body,n.question,n.answer,'このメモについて根拠と疑問点を整理し、公的資料で確認してください。'].join('\n'));
+ }
  copy(['柏原・八尾での中古住宅の仕入れと再販売を想定し、2027年の宅建に向けて初心者と対話してください。',t[1],t[3],n?.body,n?.question,'まず私の仮説を聞いてください。回答後に歴史・構造・実務をつなぎ、法律は現行条文と公式URLを確認し、試験時点で未確定の点を分けてください。関連過去問を年度・問番号付きで1問ずつ。答えは私の回答後に。最後に英語動画で聞き取る表現を1つ教えてください。'].filter(Boolean).join('\n'));
 }
 function home(){
@@ -130,7 +159,7 @@ function home(){
  '<article><h3>今月の街歩き</h3>'+ (data.notes.some(n=>n.type==='職人に聞く'&&n.date.startsWith(date().slice(0,7)))?'今月の聞き取りを記録しました。':'お父さんや職人さんに「この家で最初にどこを見ますか？」と聞いてみよう。')+'<p>'+button('聞きたいことを見る','show(1);filterNotes(true)')+'</p></article>';
 }
 function cake(){if(save({cake:[...new Set([...data.cake,date()])]}))home()}
-const types=['今日の問い','街歩き','職人に聞く','英語動画','物件','宅建'];
+const types=['今日の問い','街歩き','職人に聞く','英語動画','物件','宅建','AI相談'];
 function options(list,value){
  return list.map((s,i)=>'<option value="'+i+'" '+(value===i?'selected':'')+'>'+esc(s)+'</option>').join('');
 }
@@ -154,7 +183,7 @@ function editor(i,idx){
   e.preventDefault();
   const f=Object.fromEntries(new FormData(form));
   if(![f.place,f.body,f.question,f.answer,f.url].some(v=>v.trim())&&!f.picture.size&&(!n.img||f.remove))return say('一言または写真を追加してください');
-  const record={type:types[f.kind],topic:Number(f.topic),date:f.day,place:f.place,body:f.body,question:f.question,answer:f.answer,url:f.url,img:f.remove?'':n.img||''};
+  const record={guideId:n.guideId,type:types[f.kind],topic:Number(f.topic),date:f.day,place:f.place,body:f.body,question:f.question,answer:f.answer,url:f.url,img:f.remove?'':n.img||''};
   const submit=form.querySelector('button');
   submit.disabled=true;
   try{
@@ -187,13 +216,10 @@ function filterNotes(questions=false){
   return '<article><small>'+esc(n.date)+'　'+esc(n.type)+'</small><h3>'+esc(n.place||t[1])+'</h3>'+
    (n.img?'<img alt="街歩きの記録" src="'+esc(n.img)+'">':'')+
    '<pre>'+esc(n.body)+'</pre><b>'+esc(n.question)+'</b><pre>'+esc(n.answer)+'</pre>'+
-   (n.url?link(esc(n.url),'参考ページ'):'')+'<details><summary>関連知識　'+t[3]+'</summary>'+lesson(n.topic)+'</details><div class="wrap">'+button('編集','show(2,'+n.topic+','+j+')')+button('メモと質問をコピー','ask('+n.topic+','+j+')')+'</div></article>';
+   (n.url?link(esc(n.url),'参考ページ'):'')+(Number.isInteger(n.guideId)&&book[n.guideId]?itemLink(n.guideId):'')+'<details><summary>関連知識　'+t[3]+'</summary>'+lesson(n.topic)+'</details><div class="wrap">'+button('編集','show(2,'+n.topic+','+j+')')+button('メモと質問をコピー','ask('+n.topic+','+j+')')+'</div></article>';
  }).join('')||'<p>記録がありません。</p>'+button('記録する','show(2)');
 }
-function library(){
- main.innerHTML='<h2>住まいの図鑑</h2><p>'+link(maps,'地理院地図')+'　'+link('https://laws.e-gov.go.jp/','法令検索')+'　'+link('https://takken-study-2027.keeponlabo.chatgpt.site','宅建探究ノート')+'</p>'+
- [...new Set(topics.map(t=>t[0]))].map(category=>'<h3>'+category+'</h3>'+topics.map((t,i)=>t[0]===category?'<details><summary>'+t[1]+'</summary>'+lesson(i)+'</details>':'').join('')).join('');
-}
+
 // RETIO 令和7年度 正解番号表 https://goukaku.retio.or.jp/exam/pdf_2025_1_UWbaZCx6hm/2025answer.pdf
 const correct='33344112133331442224441214122342331443431242423211';
 function last(q){return data.answers.findLast(a=>a.q===q)}
@@ -238,9 +264,12 @@ async function restore(file){
   if(obj.app!==key||!Number.isFinite(Date.parse(d.start))||![d.days,d.cake,d.answers,d.notes].every(Array.isArray)||
     !d.notes.every(n=>Number.isInteger(n.topic)&&topics[n.topic]&&typeof n.date==='string'&&(!n.img||/^data:image\/jpeg;base64,/.test(n.img))&&(!n.url||/^https?:\/\//.test(n.url)))||
     !d.answers.every(a=>questions.includes(a.q)&&typeof a.next==='string'&&/^\d{4}-\d\d-\d\d$/.test(a.next)))throw Error();
-  if(confirm('現在の記録をノート'+d.notes.length+'件・解答'+d.answers.length+'件で置き換えますか？')&&save(d,false))show(0);
+  if(confirm('現在の記録をノート'+d.notes.length+'件・解答'+d.answers.length+'件で置き換えますか？')&&save({...d,guide:d.guide||{}},false)){for(const id in drafts)delete drafts[id];show(0)}
  }catch{say('住まい探究のバックアップを確認してください')}
 }
-show(0);
+</script>
+<script src="guide.js?v=1"></script>
+<script>
+const requested=Number(location.hash.match(/^#guide-(\d+)$/)?.[1]);
+if(book[requested])openEntry(requested);else if(location.hash==='#library')show(3);else show(0);
 </script></body></html>
-
