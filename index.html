@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>住まい探究 | Home Quest</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3ec;color:#193545;font:16px/1.75 "Yu Gothic UI",sans-serif}
+header,main,nav{max-width:760px;margin:auto;padding:16px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{border-bottom:1px solid #c8c9c1}
+h1,h2,h3,p{margin:8px 0 14px}
+h1,h2,h3,.phrase{font-family:Georgia,"Yu Mincho",serif;line-height:1.5}
+h1{font-size:21px;margin:0}
+h2{font-size:clamp(23px,4vw,32px)}
+main{padding-bottom:120px}
+article,details{background:#fffefa;border:1px solid #d8d7cd;border-radius:14px;padding:18px;margin-bottom:14px;overflow-wrap:anywhere}
+.hero{background:#17394b;color:#fffaf0;position:relative;overflow:hidden;padding:24px}
+.hero small{color:#ffcf9a}
+.hero h2{max-width:76%;position:relative}
+.hero svg{position:absolute;right:-22px;top:0;width:49%;opacity:.34}
+small{display:block;color:#566b73;font-size:13px;letter-spacing:.04em}
+button,a,input,select,textarea{font:inherit;color:inherit}
+button,a{cursor:pointer;touch-action:manipulation}
+button{border:1px solid #cdd2cb;background:#fffefa;border-radius:9px;padding:9px 13px;font-weight:600;min-height:44px}
+button:hover,button.active,.primary{background:#a5452b;color:white;border-color:#a5452b}
+.active small{color:white}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fffefa;padding:7px 5px calc(7px + env(safe-area-inset-bottom));gap:2px;border-top:1px solid #dadad3}
+nav button{flex:1;padding:6px 0;font-size:14px;border:0}
+nav small{font-size:11px}
+input,textarea,select{width:100%;border:1px solid #c5c9c6;background:white;padding:10px;border-radius:8px;margin:5px 0 12px}
+textarea{min-height:105px;resize:vertical}
+label{display:block;font-weight:600;font-size:14px}
+label input,label textarea,label select{font-weight:400;font-size:16px}
+.phrase{font-size:22px;color:#963d25}
+summary{font-weight:600;cursor:pointer}
+img{max-width:100%;border-radius:10px}
+.wrap{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+pre{white-space:pre-wrap;font:inherit}
+progress{width:100%;accent-color:#a5452b}
+#msg{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#17394b;color:white;border-radius:8px;padding:10px;width:max-content;max-width:90%}
+#msg:empty{display:none}
+</style></head>
+<body><header><h1>住まい探究 <small>HOME QUEST　/　2027</small></h1><button onclick="show(5)">データ管理</button></header>
+<main></main><nav></nav><div id="msg" role="status"></div>
+<script>
+const topics = [
+['土地と歴史','古い道は、なぜ曲がっている？','道の形を手がかりに、川の跡や田畑の境界、昔の集落を探そう。今と昔の航空写真で、道と家のどちらが先にあったか比べてみる。','接道と道路の種類','Why does this road bend here?','この道はなぜここで曲がるの？'],
+['土地と歴史','川の近くに集落ができたのはなぜ？','水を使う暮らし、運搬のしやすさ、洪水への備え。違う時代の地図で、集落と堤防の位置を追ってみよう。','地形と災害リスク','How close is the river?','川はどれくらい近いですか？'],
+['家の構造','屋根の重さはどこに伝わる？','柱や梁、基礎を順に探し、屋根から地面まで力が伝わる道筋を絵にしてみよう。','建物の構造','This beam supports the roof.','この梁が屋根を支えています。'],
+['暮らし','この家で朝を過ごすとしたら？','玄関から台所までの動線をたどろう。子育て中の人と一人暮らしの人では何を便利と感じるだろう。','物件の説明と広告','The kitchen gets morning light.','台所には朝日が入ります。'],
+['土地と歴史','昔の田んぼは今、何になっている？','水路の位置や区画の向きを古い写真と比べる。昔の使われ方と現在の登記や規制を分けて調べよう。','地目と農地転用','This used to be farmland.','ここは以前、農地でした。'],
+['法律','土地の境界はどう確かめる？','塀の見た目からの予想と図面にある情報を書き分けよう。隣の人と認識が違ったら誰に何を聞くだろう。','登記と境界','Where is the property line?','敷地の境界はどこですか？'],
+['家の構造','この壁は取り払えるだろうか？','間取りを変える前に、壁がどんな力を支えているかを大工さんに聞こう。確認に使う図面も見せてもらおう。','構造と改修','Is this a load-bearing wall?','これは荷重を支える壁ですか？'],
+['土地と歴史','長屋にはどんな暮らしがあった？','隣とつながる壁、裏口、路地に注目。住人同士で共有していたものを想像して、聞き取りで確かめよう。','共有と権利関係','These homes share a wall.','この家々は壁を共有しています。'],
+['事業','この家なら何に改修費をかける？','暮らしやすさに関わる部分と、見えない劣化の調査を分けて予算を考えよう。','費用と売買契約','How much will the repairs cost?','修繕にはいくらかかりますか？'],
+['土地と歴史','駅ができて街はどう変わった？','駅前と旧街道の商店の並びを比べて、人の流れが変わった跡を探そう。','都市計画と用途地域','The town grew around the station.','街は駅を中心に発展しました。'],
+['家の構造','なぜ軒が深い家がある？','窓の上の出っ張りを見て、日差しの角度や雨の入り方を想像しよう。','建築と敷地','The eaves keep the rain out.','軒が雨の吹き込みを防ぎます。'],
+['暮らし','内見で音をどう伝える？','窓を開けた時と閉めた時、朝と夜の違いを考える。自分の感想と観察できた事実を分けよう。','重要事項説明と取引判断','Can you hear the trains at night?','夜は電車の音が聞こえますか？'],
+['法律','なぜ自分の土地にも税金がかかる？','持っている間と受け継いだ時に分け、誰が何に対して負担するのかを調べよう。','固定資産税と相続税','Who pays the property tax?','固定資産税は誰が払いますか？'],
+['土地と歴史','坂の上と下で家の形は違う？','玄関の高さ、階段、擁壁に注目。平らな土地をどうつくったか、断面を描いて考えよう。','造成と土地の安全性','The house is built on a slope.','家は斜面に建っています。']
+];
+const labels=['今日','ノート','記録','図鑑','宅建'];
+const english=['Today','Journal','Add','Library','Exam'];
+const task=['地図を見て仮説を立てる','実際の街で手がかりを探す','前の仮説を別の家で確かめる','買主に説明するつもりでまとめる'];
+const key='home-quest-v1';
+const main=document.querySelector('main');
+const nav=document.querySelector('nav');
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function date(offset=0){
+ const d=new Date();
+ d.setDate(d.getDate()+offset);
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+}
+let data={start:date(),notes:[],answers:[],days:[],cake:[]};
+let timer;
+function say(text){
+ document.querySelector('#msg').textContent=text;
+ clearTimeout(timer);
+ timer=setTimeout(()=>document.querySelector('#msg').textContent='',4200);
+}
+try{data=JSON.parse(localStorage.getItem(key))||data}catch{say('保存データを開けません。ブラウザの設定を確認してください。')}
+function save(patch,active=true){
+ const next={...data,...patch};
+ if(active) next.days=[...new Set([...next.days,date()])];
+ try{localStorage.setItem(key,JSON.stringify(next));data=next;return true}
+ catch{say('保存できませんでした。空き容量やブラウザの設定を確認してください。');return false}
+}
+function index(){
+ const days=Math.round((Date.parse(date())-Date.parse(data.start))/86400000);
+ return Math.max(0,days);
+}
+const today=()=>index()%topics.length;
+const button=(text,action,primary=false)=>'<button class="'+(primary?'primary':'')+'" onclick="'+action+'">'+text+'</button>';
+const link=(url,title)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>';
+const retio='https://www.retio.or.jp/exam/other/';
+const maps='https://maps.gsi.go.jp/';
+const pdf='https://www.retio.or.jp/wp-content/uploads/2025/12/R7_question_answer.pdf';
+let dirty=false;
+function show(page,id=today(),note=null){
+ if(dirty&&!confirm('未保存の入力を破棄しますか？'))return;
+ dirty=false;
+ nav.innerHTML=labels.map((label,i)=>'<button class="'+(page===i?'active':'')+'" onclick="show('+i+')">'+label+'<small>'+english[i]+'</small></button>').join('');
+ [home,journal,editor,library,exam,settings][page](id,note);
+ window.scrollTo(0,0);
+}
+function lesson(i){
+ const [category,q,tip,law,en,ja]=topics[i];
+ return '<p>'+tip+'</p><strong>宅建との接点　'+law+'</strong><p class="phrase" lang="en">'+en+'</p><details><summary>日本語を見る</summary>'+ja+'</details><div class="wrap">'+button('発音を聞く','speak('+i+')')+button('ChatGPT用にコピー','ask('+i+')')+button('記録する','show(2,'+i+')',true)+'</div>';
+}
+function speak(i){
+ if(!window.speechSynthesis)return say('この端末は音声読み上げに未対応です');
+ const voice=new SpeechSynthesisUtterance(topics[i][4]);
+ voice.lang='en-US';voice.rate=.85;
+ speechSynthesis.cancel();speechSynthesis.speak(voice);
+}
+async function copy(text){
+ try{await navigator.clipboard.writeText(text);say('コピーしました。ChatGPTに貼り付けてください。')}
+ catch{prompt('コピーしてChatGPTに貼り付けてください',text)}
+}
+function ask(i,idx){
+ const t=topics[i],n=data.notes[idx];
+ copy(['柏原・八尾での中古住宅の仕入れと再販売を想定し、2027年の宅建に向けて初心者と対話してください。',t[1],t[3],n?.body,n?.question,'まず私の仮説を聞いてください。回答後に歴史・構造・実務をつなぎ、法律は現行条文と公式URLを確認し、試験時点で未確定の点を分けてください。関連過去問を年度・問番号付きで1問ずつ。答えは私の回答後に。最後に英語動画で聞き取る表現を1つ教えてください。'].filter(Boolean).join('\n'));
+}
+function home(){
+ const i=today(),t=topics[i];
+ main.innerHTML='<div class="row"><small>'+date()+'　学習 '+data.days.length+'日</small><small>'+(data.days.includes(date())?'本日記録済み':'今日の一歩')+'</small></div>'+
+ '<article class="hero"><svg viewBox="0 0 220 200" fill="none" stroke="#efd2a5"><path d="M5 110L95 37L205 94L180 92V172H27V92M16 108L96 47L190 96M95 47V172M120 172V105H161V172M140 105V172M38 112H80V146H38ZM59 112V146M38 129H80M6 172H220M9 182H209M100 37L174 35L230 84M0 90L95 17L210 73"/></svg><small>今日の問い　/　'+t[0]+'</small><h2>'+t[1]+'</h2>'+task[Math.floor(index()/topics.length)%4]+'</article>'+
+ '<article>'+lesson(i)+link(maps,'地理院地図')+'　'+link('https://chatgpt.com/','ChatGPT')+'</article>'+
+ '<article><small>EXAM　/　目標 40点</small><h3>今日の宅建　復習 '+due().length+'問</h3>'+button('1問解く','show(4)',true)+'</article>'+
+ '<article><h3>英語の耳を育てる</h3>今日の例文を聞いてまねし、Cakeで練習。週末は海外の住宅動画から聞こえた一文を記録しましょう。<div class="wrap">'+button(data.cake.includes(date())?'Cake 練習済み':'Cakeで練習した','cake()')+link('https://www.youtube.com/results?search_query='+encodeURIComponent('house tour '+t[4]),'英語動画を探す')+'</div></article>'+
+ '<article><h3>今月の街歩き</h3>'+ (data.notes.some(n=>n.type==='職人に聞く'&&n.date.startsWith(date().slice(0,7)))?'今月の聞き取りを記録しました。':'お父さんや職人さんに「この家で最初にどこを見ますか？」と聞いてみよう。')+'<p>'+button('聞きたいことを見る','show(1);filterNotes(true)')+'</p></article>';
+}
+function cake(){if(save({cake:[...new Set([...data.cake,date()])]}))home()}
+const types=['今日の問い','街歩き','職人に聞く','英語動画','物件','宅建'];
+function options(list,value){
+ return list.map((s,i)=>'<option value="'+i+'" '+(value===i?'selected':'')+'>'+esc(s)+'</option>').join('');
+}
+function editor(i,idx){
+ const n=data.notes[idx]||{};
+ main.innerHTML='<h2>発見を残す</h2><article><form id="entry">'+
+ '<label>種類<select name="kind">'+options(types,n.type?types.indexOf(n.type):0)+'</select></label>'+
+ '<label>関連する問い<select name="topic">'+options(topics.map(t=>t[1]),i)+'</select></label>'+
+ '<label>日付<input required type="date" name="day" value="'+esc(n.date||date())+'"></label>'+
+ '<label>場所・タイトル<input name="place" placeholder="八尾の旧街道など" value="'+esc(n.place)+'"></label>'+
+ '<label>気づき・仮説<textarea name="body" placeholder="一言でもOK。スマホの音声入力も使えます。">'+esc(n.body)+'</textarea></label>'+
+ '<label>次に聞きたいこと<input name="question" value="'+esc(n.question)+'"></label>'+
+ '<label>調べた答え・英語表現<textarea name="answer">'+esc(n.answer)+'</textarea></label>'+
+ '<label>参考URL<input name="url" type="url" pattern="https?://.+" value="'+esc(n.url)+'"></label>'+
+ '<label>写真<input name="picture" type="file" accept="image/*"></label>'+
+ (n.img?'<label><input style="width:auto" name="remove" type="checkbox"> 写真を外す</label>':'')+
+ '<button class="primary">保存する</button></form></article>';
+ const form=document.querySelector('#entry');
+ form.oninput=()=>dirty=true;
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(form));
+  if(![f.place,f.body,f.question,f.answer,f.url].some(v=>v.trim())&&!f.picture.size&&(!n.img||f.remove))return say('一言または写真を追加してください');
+  const record={type:types[f.kind],topic:Number(f.topic),date:f.day,place:f.place,body:f.body,question:f.question,answer:f.answer,url:f.url,img:f.remove?'':n.img||''};
+  const submit=form.querySelector('button');
+  submit.disabled=true;
+  try{
+   if(f.picture.size){
+    const image=await createImageBitmap(f.picture);
+    const scale=Math.min(1,800/Math.max(image.width,image.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=image.width*scale;canvas.height=image.height*scale;
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+    record.img=canvas.toDataURL('image/jpeg',.65);
+    image.close();
+   }
+   if(!form.isConnected)return;
+   const notes=data.notes.slice();
+   if(idx===null) notes.unshift(record);else notes[idx]=record;
+   if(save({notes})){dirty=false;show(1)}
+  }catch{say('写真を読み込めません。別の画像を選んでください。')}
+  finally{submit.disabled=false}
+ };
+}
+function journal(){
+ main.innerHTML='<h2>探究ノート</h2><input type="search" id="search" placeholder="地域・疑問・英語で検索" oninput="filterNotes()"><div class="wrap">'+button('すべて','filterNotes()')+button('聞きたいこと','filterNotes(true)')+'</div><div id="results"></div>';
+ filterNotes();
+}
+function filterNotes(questions=false){
+ const query=document.querySelector('#search').value.toLowerCase();
+ document.querySelector('#results').innerHTML=data.notes.map((n,j)=>{
+  const t=topics[n.topic];
+  if(questions&&!n.question||![n.place,n.question,n.body,n.answer,n.type,...t].join(' ').toLowerCase().includes(query))return '';
+  return '<article><small>'+esc(n.date)+'　'+esc(n.type)+'</small><h3>'+esc(n.place||t[1])+'</h3>'+
+   (n.img?'<img alt="街歩きの記録" src="'+esc(n.img)+'">':'')+
+   '<pre>'+esc(n.body)+'</pre><b>'+esc(n.question)+'</b><pre>'+esc(n.answer)+'</pre>'+
+   (n.url?link(esc(n.url),'参考ページ'):'')+'<details><summary>関連知識　'+t[3]+'</summary>'+lesson(n.topic)+'</details><div class="wrap">'+button('編集','show(2,'+n.topic+','+j+')')+button('メモと質問をコピー','ask('+n.topic+','+j+')')+'</div></article>';
+ }).join('')||'<p>記録がありません。</p>'+button('記録する','show(2)');
+}
+function library(){
+ main.innerHTML='<h2>住まいの図鑑</h2><p>'+link(maps,'地理院地図')+'　'+link('https://laws.e-gov.go.jp/','法令検索')+'　'+link('https://takken-study-2027.keeponlabo.chatgpt.site','宅建探究ノート')+'</p>'+
+ [...new Set(topics.map(t=>t[0]))].map(category=>'<h3>'+category+'</h3>'+topics.map((t,i)=>t[0]===category?'<details><summary>'+t[1]+'</summary>'+lesson(i)+'</details>':'').join('')).join('');
+}
+// RETIO 令和7年度 正解番号表 https://goukaku.retio.or.jp/exam/pdf_2025_1_UWbaZCx6hm/2025answer.pdf
+const correct='33344112133331442224441214122342331443431242423211';
+function last(q){return data.answers.findLast(a=>a.q===q)}
+const questions=Array.from({length:50},(_,i)=>i+1);
+function due(){return questions.filter(q=>last(q)?.next<=date()).sort((a,b)=>last(a).next.localeCompare(last(b).next))}
+function exam(){
+ const attempted=questions.filter(q=>last(q));
+ const count=attempted.filter(q=>last(q).choice===Number(correct[q-1])).length;
+ main.innerHTML='<h2>令和7年度の過去問</h2><article>解答済み '+attempted.length+' / 50　直近の正解 '+count+'問<progress max="50" value="'+attempted.length+'"></progress><small>年度ごとの法改正に注意。2027年度の基準は公式発表で確認してください。</small><p>'+link(pdf,'公式問題を開く')+'　'+link(retio,'他の年度')+'</p>'+
+ '<select id="num" aria-label="問題番号" onchange="question()">'+questions.map(q=>'<option value="'+q+'">問'+q+(due().includes(q)?'　復習':last(q)?'　解答済み':'')+'</option>').join('')+'</select><div id="quiz"></div></article>'+
+ '<details><summary>これまでの探究と復習</summary><p>第1〜4回　登記・所有権・査定<br>第5〜9回　免許・保証・媒介<br>第10〜14回　契約・買主保護・接道<br>第15〜17回　広告と契約の時期<br>第18回　令和7年度 問28 正解（2）</p>'+attempted.map(q=>'<p>問'+q+'　'+(last(q).choice===+correct[q-1]?'正解':'再挑戦')+'　'+last(q).next+' 復習</p>').join('')+'</details>';
+ document.querySelector('#num').value=due()[0]||questions.find(q=>!last(q))||1;
+ question();
+}
+function question(){
+ const q=+document.querySelector('#num').value;
+ document.querySelector('#quiz').innerHTML='<p>公式PDFの問'+q+'を読み、選択肢を選んでください。</p><select id="confidence" aria-label="自信"><option>まだ迷う</option><option>理由を説明できる</option></select><div class="wrap">'+[1,2,3,4].map(v=>button('　'+v+'　','grade('+q+','+v+')')).join('')+'</div>';
+}
+function grade(q,choice){
+ const right=+correct[q-1];
+ const confident=document.querySelector('#confidence').selectedIndex===1;
+ const level=choice===right&&confident?Math.min(4,(last(q)?.level??-1)+1):0;
+ const next=date([1,3,7,14,30][level]);
+ if(!save({answers:[...data.answers,{date:date(),q,choice,confident,level,next}]}))return;
+ document.querySelector('#quiz').innerHTML='<h3>'+(choice===right?'正解です':'正解は '+right)+'　問'+q+'</h3><p>次の復習　'+next+'</p><div class="wrap">'+button('解説依頼をコピー','explain('+q+')')+button('次へ','exam()',true)+'</div>';
+}
+function explain(q){
+ copy('宅建の令和7年度問'+q+'（'+pdf+'）で私の回答は'+last(q).choice+'、公式正解は'+correct[q-1]+'です。原文を確認し、各肢の根拠、ひっかけ、柏原・八尾の中古住宅取引での意味を初心者向けに教えてください。出題時と現在の法令を分け、資料を確認できない場合は問題文を私に求めてください。');
+}
+function settings(){
+ main.innerHTML='<h2>データ管理</h2><article>記録はこのブラウザに保存します。写真を含むバックアップは定期的に保存してください。<p>ノート '+data.notes.length+'件　解答 '+data.answers.length+'件　Cake '+data.cake.length+'日</p>'+button('JSONを書き出す','backup()')+'<label>バックアップから復元<input type="file" accept=".json" onchange="restore(this.files[0])"></label></article>';
+}
+function backup(){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({app:key,data})],{type:'application/json'}));
+ a.download='home-quest-'+date()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+async function restore(file){
+ if(!file)return;
+ try{
+  const obj=JSON.parse(await file.text()),d=obj.data;
+  if(obj.app!==key||!Number.isFinite(Date.parse(d.start))||![d.days,d.cake,d.answers,d.notes].every(Array.isArray)||
+    !d.notes.every(n=>Number.isInteger(n.topic)&&topics[n.topic]&&typeof n.date==='string'&&(!n.img||/^data:image\/jpeg;base64,/.test(n.img))&&(!n.url||/^https?:\/\//.test(n.url)))||
+    !d.answers.every(a=>questions.includes(a.q)&&typeof a.next==='string'&&/^\d{4}-\d\d-\d\d$/.test(a.next)))throw Error();
+  if(confirm('現在の記録をノート'+d.notes.length+'件・解答'+d.answers.length+'件で置き換えますか？')&&save(d,false))show(0);
+ }catch{say('住まい探究のバックアップを確認してください')}
+}
+show(0);
+</script></body></html>
+
